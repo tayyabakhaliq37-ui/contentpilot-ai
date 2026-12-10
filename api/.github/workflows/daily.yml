@@ -1,0 +1,11 @@
+name: Daily ContentPilot post
+on:
+  schedule:
+    - cron: "0 19 * * *"   # 19:00 UTC = 12:00 AM Pakistan time
+    - cron: "30 19 * * *"  # backup run; the server skips it if today's post exists
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS --retry 3 --retry-delay 20 --max-time 120 -H "x-access-key: ${{ secrets.ACCESS_KEY }}" "${{ secrets.APP_URL }}/api/index?r=cron"
