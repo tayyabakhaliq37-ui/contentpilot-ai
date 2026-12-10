@@ -13,7 +13,7 @@ const db = (p, o = {}) => {
   try { const u = new URL(SB); u.pathname = u.pathname.replace(/\/+$/, "").replace(/\/rest\/v1$/i, ""); base = u.origin + u.pathname.replace(/\/$/, ""); }
   catch { throw new Error("SUPABASE_URL is not a valid absolute URL."); }
   return fetch(base + "/rest/v1/" + p, { ...o, headers: { apikey: SK, ...(SK.startsWith("sb_secret_") ? {} : { Authorization: "Bearer " + SK }), "Content-Type": "application/json", ...(o.headers || {}) } })
-    .then(async r => { if (!r.ok) throw new Error("Database error " + r.status + ": " + (await r.text()).slice(0, 200)); return r.status === 204 ? null : r.json(); });
+    .then(async r => { if (!r.ok) throw new Error("Database error " + r.status + ": " + (await r.text()).slice(0, 200)); if (r.status === 204) return null; const body = await r.text(); if (!body.trim()) return null; try { return JSON.parse(body); } catch { throw new Error("Database returned invalid JSON: " + body.slice(0, 160)); } });
 };
 const upsert = (t, row) => db(t + "?on_conflict=" + (t === "posts" ? "date" : "id"), { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify(row) });
 
