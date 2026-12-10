@@ -181,7 +181,7 @@ async function runApi(request, env) {
   return await handle(req, res);
 }
 async function runCron(env) {
-  const req = { method: "GET", query: { r: "cron" }, headers: {}, body: {} };
+  const req = { method: "GET", query: { r: "cron" }, headers: { "x-access-key": env.ACCESS_KEY || "" }, body: {} };
   return await handle(req, makeResponse());
 }
 export default {
