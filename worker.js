@@ -1,8 +1,7 @@
 // ContentPilot AI — Cloudflare Worker + static assets
 // Secrets are configured in Cloudflare, never committed to this repository.
-let ENV = {};
-// ContentPilot AI backend: one serverless function, no paid services, no dependencies.
-let ENV = {}; const SB = ""; const SK = ""; const GK = "";
+let ENV = {}, SB = "", SK = "", GK = "";
+// ContentPilot AI backend adapted for Cloudflare Workers.
 const MODEL = "gemini-flash-latest";
 const hasDb = () => !!(SB && SK);
 const pkDate = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
