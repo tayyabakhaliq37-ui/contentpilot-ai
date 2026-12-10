@@ -155,7 +155,7 @@ async function handle(req, res) {
     if (r === "competitors") return send(200, { results: await competitors(b.urls) });
     if (r === "cron") return send(200, await cron());
     send(404, { error: "Unknown route" });
-  } catch (e) { send(500, { error: e.message }); }
+  } catch (e) { console.error("ContentPilot API route failed", { route: r, message: e && e.message, stack: e && e.stack }); send(500, { error: e && e.message ? e.message : "Unknown backend error" }); }
 }
 
 
@@ -165,7 +165,7 @@ function makeResponse() {
   return {
     setHeader(k,v) { headers.set(k,v); },
     status(code) { statusCode=code; return this; },
-    json(data) { return new Response(JSON.stringify(data), { status: statusCode, headers: new Headers([...headers, ["Content-Type","application/json; charset=utf-8"]]) }); },
+    json(data) { headers.set("Content-Type", "application/json; charset=utf-8"); return new Response(JSON.stringify(data), { status: statusCode, headers }); },
     end() { return new Response(null, { status: statusCode, headers }); }
   };
 }
@@ -178,7 +178,8 @@ async function runApi(request, env) {
   }
   const req = { method: request.method, query: Object.fromEntries(url.searchParams.entries()), headers: Object.fromEntries(request.headers.entries()), body };
   const res = makeResponse();
-  return await handle(req, res);
+  try { return await handle(req, res); }
+  catch (e) { console.error("ContentPilot Worker request crashed", { path: url.pathname, route: req.query.r, message: e && e.message, stack: e && e.stack }); return new Response(JSON.stringify({ error: e && e.message ? e.message : "Unknown Worker error" }), { status: 500, headers: { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*" } }); }
 }
 async function runCron(env) {
   const req = { method: "GET", query: { r: "cron" }, headers: { "x-access-key": env.ACCESS_KEY || "" }, body: {} };
