@@ -7,7 +7,7 @@ const hasDb = () => !!(SB && SK);
 const pkDate = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
 const dd = (a, b) => Math.round((new Date(a + "T12:00:00") - new Date(b + "T12:00:00")) / 864e5);
 
-const db = (p, o = {}) => fetch(SB + "/rest/v1/" + p, { ...o, headers: { apikey: SK, ...(SK.startsWith("sb_secret_") ? {} : { Authorization: "Bearer " + SK }), "Content-Type": "application/json", ...(o.headers || {}) } })
+const db = (p, o = {}) => fetch(SB.replace(/\\/+$/, "").replace(/\\/rest\\/v1$/i, "") + "/rest/v1/" + p, { ...o, headers: { apikey: SK, ...(SK.startsWith("sb_secret_") ? {} : { Authorization: "Bearer " + SK }), "Content-Type": "application/json", ...(o.headers || {}) } })
   .then(async r => { if (!r.ok) throw new Error("Database error " + r.status + ": " + (await r.text()).slice(0, 200)); return r.status === 204 ? null : r.json(); });
 const upsert = (t, row) => db(t + "?on_conflict=" + (t === "posts" ? "date" : "id"), { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify(row) });
 
