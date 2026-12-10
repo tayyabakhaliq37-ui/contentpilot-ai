@@ -3,7 +3,7 @@
 let ENV = {};
 // ContentPilot AI backend: one serverless function, no paid services, no dependencies.
 let ENV = {}; const SB = ""; const SK = ""; const GK = "";
-const MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
+const MODEL = "gemini-flash-latest";
 const hasDb = () => !!(SB && SK);
 const pkDate = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
 const dd = (a, b) => Math.round((new Date(a + "T12:00:00") - new Date(b + "T12:00:00")) / 864e5);
@@ -171,7 +171,7 @@ function makeResponse() {
   };
 }
 async function runApi(request, env) {
-  ENV = env;
+  ENV = env; SB = env.SUPABASE_URL || ""; SK = env.SUPABASE_SERVICE_KEY || ""; GK = env.GEMINI_API_KEY || "";
   const url = new URL(request.url);
   let body = {};
   if (request.method !== "GET" && request.method !== "HEAD" && request.method !== "OPTIONS") {
@@ -192,7 +192,7 @@ export default {
     return env.ASSETS.fetch(request);
   },
   async scheduled(controller, env, ctx) {
-    ENV = env;
+    ENV = env; SB = env.SUPABASE_URL || ""; SK = env.SUPABASE_SERVICE_KEY || ""; GK = env.GEMINI_API_KEY || "";
     ctx.waitUntil(runCron(env));
   }
 };
