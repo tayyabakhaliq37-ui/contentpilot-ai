@@ -145,7 +145,7 @@ async function handle(req, res) {
   if (req.method === "OPTIONS") return res.status(204).end();
   const r = req.query.r, send = (c, o) => res.status(c).json(o);
   try {
-    if (r === "health") return send(200, { ai: !!GK, db: hasDb(), model: MODEL });
+    if (r === "health") { let dbOk = false, dbError = ""; if (hasDb()) { try { await db("state?select=id&limit=1"); dbOk = true; } catch (e) { dbError = String(e && e.message || e).slice(0, 240); } } return send(200, { ai: !!GK, db: dbOk, dbConfigured: hasDb(), dbError: dbError || undefined, model: MODEL }); }
     if (!ENV.ACCESS_KEY || req.headers["x-access-key"] !== ENV.ACCESS_KEY) return send(401, { error: "Wrong or missing access key. Set ACCESS_KEY on the server and enter the same key in Institute settings." });
     const b = req.body || {};
     if (r === "posts") { if (!hasDb()) return send(200, { posts: [], tr: [] }); const st = (await db("state?id=eq.1&select=data"))[0]; return send(200, { posts: await db("posts?select=date,data&order=date.desc&limit=60"), tr: st && st.data.tr || [] }); }
