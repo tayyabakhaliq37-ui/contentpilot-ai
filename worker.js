@@ -23,7 +23,7 @@ async function gem(system, input) {
     method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": GK },
     body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: typeof input === "string" ? input : JSON.stringify(input) }] }], generationConfig: { responseMimeType: "application/json", temperature: 1, maxOutputTokens: 4096 } }),
     signal: AbortSignal.timeout(18000)
-  }).catch(e => { if (e && (e.name === "TimeoutError" || e.name === "AbortError")) throw new Error("Gemini AI request timed out after 25 seconds. Please retry shortly."); throw e; });
+  }).catch(e => { if (e && (e.name === "TimeoutError" || e.name === "AbortError")) throw new Error("Gemini AI request timed out after 18 seconds. Please retry shortly."); throw e; });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error("Gemini error " + r.status + ": " + ((j.error && j.error.message) || "").slice(0, 200) + (r.status === 429 ? " (free-tier limit reached, try again later)" : ""));
   const t = ((j.candidates && j.candidates[0] && j.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || "").join("");
@@ -165,7 +165,7 @@ async function handle(req, res) {
     if (r === "competitors") return send(200, { results: await competitors(b.urls) });
     if (r === "cron") return send(200, await cron());
     send(404, { error: "Unknown route" });
-  } catch (e) { console.error("ContentPilot API route failed", { route: r, message: e && e.message, stack: e && e.stack }); send(500, { error: e && e.message ? e.message : "Unknown backend error" }); }
+  } catch (e) { const message = e && e.message ? e.message : "Unknown backend error"; const status = /Gemini error 503/i.test(message) ? 503 : (/Gemini error 429/i.test(message) ? 429 : 500); console.error("ContentPilot API route failed", { route: r, status, message, stack: e && e.stack }); return send(status, { error: message, retryable: status === 503 || status === 429 }); }
 }
 
 
