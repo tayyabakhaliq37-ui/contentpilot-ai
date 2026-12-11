@@ -21,8 +21,9 @@ async function gem(system, input) {
   if (!GK) throw new Error("GEMINI_API_KEY is not set on the server.");
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": GK },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: typeof input === "string" ? input : JSON.stringify(input) }] }], generationConfig: { responseMimeType: "application/json", temperature: 1, maxOutputTokens: 4096 } })
-  });
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: typeof input === "string" ? input : JSON.stringify(input) }] }], generationConfig: { responseMimeType: "application/json", temperature: 1, maxOutputTokens: 4096 } }),
+    signal: AbortSignal.timeout(25000)
+  }).catch(e => { if (e && (e.name === "TimeoutError" || e.name === "AbortError")) throw new Error("Gemini AI request timed out after 25 seconds. Please retry shortly."); throw e; });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error("Gemini error " + r.status + ": " + ((j.error && j.error.message) || "").slice(0, 200) + (r.status === 429 ? " (free-tier limit reached, try again later)" : ""));
   const t = ((j.candidates && j.candidates[0] && j.candidates[0].content.parts) || []).filter(p => !p.thought).map(p => p.text || "").join("");
