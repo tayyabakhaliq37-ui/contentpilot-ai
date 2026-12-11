@@ -29,12 +29,26 @@ async function workersAiGem(system, input) {
     temperature: 0.7,
     chat_template_kwargs: { enable_thinking: false }
   });
-  let value = result && (result.response ?? result.result?.response ?? result.output_text);
-  if (value && typeof value === "object") return { ...value, _provider: "Cloudflare Workers AI · Gemma 4" };
-  if (typeof value !== "string") throw new Error("Cloudflare Workers AI returned an empty response.");
-  const cleaned = value.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  // Gemma 4 returns an OpenAI-compatible chat.completion object from AI.run().
+  // Read choices[0].message.content first; .response is not the binding's chat shape.
+  let value = result?.choices?.[0]?.message?.content
+    ?? result?.response
+    ?? result?.result?.response
+    ?? result?.output_text
+    ?? result?.output
+    ?? result?.text;
+  if (Array.isArray(value)) value = value.map(x => typeof x === "string" ? x : x?.text || "").join("");
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    if (typeof value.content === "string") value = value.content;
+    else return { ...value, _provider: "Cloudflare Workers AI · Gemma 4" };
+  }
+  if (typeof value !== "string" || !value.trim()) {
+    const shape = result && typeof result === "object" ? Object.keys(result).join(",") : typeof result;
+    throw new Error("Cloudflare Workers AI returned no chat text (response fields: " + (shape || "none") + ").");
+  }
+  const cleaned = value.replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/i, "").trim();
   try { return { ...JSON.parse(cleaned), _provider: "Cloudflare Workers AI · Gemma 4" }; }
-  catch { throw new Error("Cloudflare Workers AI did not return valid JSON."); }
+  catch { throw new Error("Cloudflare Workers AI returned text but it was not valid JSON: " + cleaned.slice(0, 180)); }
 }
 async function gem(system, input) {
   if (!GK) return workersAiGem(system, input);
