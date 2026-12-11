@@ -42,7 +42,14 @@ async function gem(system, input) {
     method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": GK },
     body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: typeof input === "string" ? input : JSON.stringify(input) }] }], generationConfig: { responseMimeType: "application/json", temperature: 1, maxOutputTokens: 4096 } }),
     signal: AbortSignal.timeout(18000)
-  }).catch(e => { if (e && (e.name === "TimeoutError" || e.name === "AbortError")) throw new Error("Gemini AI request timed out after 18 seconds. Please retry shortly."); throw e; });
+  }).catch(async e => {
+    if (e && (e.name === "TimeoutError" || e.name === "AbortError")) {
+      try { return { __fallback: await workersAiGem(system, input) }; }
+      catch (fallbackError) { throw new Error("Gemini timed out and Cloudflare AI fallback failed: " + (fallbackError.message || "unknown error")); }
+    }
+    throw e;
+  });
+  if (r && r.__fallback) return r.__fallback;
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
     if (r.status === 429 || r.status === 503) {
