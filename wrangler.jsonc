@@ -11,6 +11,7 @@
       "head_sampling_rate": 1
     }
   },
+  "ai": { "binding": "AI" },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
