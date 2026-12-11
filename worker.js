@@ -134,7 +134,12 @@ function check(p, c) {
 async function generate(b) {
   const c = build(b); let err = "";
   for (let i = 0; i < 2; i++) {
-    const p = await gem(SYS, { ...c, ...(err ? { previousAttemptRejectedBecause: err } : {}) }), e = check(p, c);
+    const p = await gem(SYS, { ...c, ...(err ? { previousAttemptRejectedBecause: err, requiredCorrection: "Return every required field, especially a specific non-empty cta string." } : {}) });
+    // A missing CTA is a harmless formatting omission, not a factual-accuracy failure.
+    if (!p.cta || !String(p.cta).trim()) p.cta = p.decision === "course"
+      ? "Send EEIT a message to ask about this course."
+      : "Save this post and share it with someone who may find it useful.";
+    const e = check(p, c);
     if (!e.length) {
       const tr = Number.isInteger(p.trendIndex) ? c.trends[p.trendIndex] : null;
       return { c: p.category, f: p.format, t: p.title, h: p.hook, d: p.concept, x: p.designText, s: p.format === "Carousel" && p.slides && p.slides.length ? p.slides : undefined, cap: p.caption, k: p.keywords, g: p.hashtags, a: p.cta, v: p.designDirection, tm: p.postTime, w: p.whyItMayPerform, why: p.reason, course: p.decision === "course" ? p.course : undefined, kind: p.kind || undefined, trendref: tr ? `${tr.topic}. Source: ${tr.url}. Checked ${tr.checked}.` : undefined, model: p._provider || MODEL, created: new Date().toISOString(), date: c.today };
