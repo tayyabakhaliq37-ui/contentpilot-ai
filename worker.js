@@ -238,6 +238,7 @@ async function runApi(request, env) {
   catch (e) { console.error("ContentPilot Worker request crashed", { path: url.pathname, route: req.query.r, message: e && e.message, stack: e && e.stack }); return new Response(JSON.stringify({ error: e && e.message ? e.message : "Unknown Worker error" }), { status: 500, headers: { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*" } }); }
 }
 async function runCron(env) {
+  ENV = env; SB = env.SUPABASE_URL || ""; SK = env.SUPABASE_SERVICE_KEY || ""; GK = env.GEMINI_API_KEY || ""; AI = env.AI || null;
   const req = { method: "GET", query: { r: "cron" }, headers: { "x-access-key": env.ACCESS_KEY || "" }, body: {} };
   return await handle(req, makeResponse());
 }
@@ -248,7 +249,6 @@ export default {
     return new Response(APP_HTML, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" } });
   },
   async scheduled(controller, env, ctx) {
-    ENV = env; SB = env.SUPABASE_URL || ""; SK = env.SUPABASE_SERVICE_KEY || ""; GK = env.GEMINI_API_KEY || "";
     ctx.waitUntil(runCron(env));
   }
 };
